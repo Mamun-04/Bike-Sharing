@@ -30,7 +30,7 @@ This project analyzes bike rental data from the [UCI Bike Sharing Dataset](https
 ### 1. Feature Engineering
 - Encoded cyclical features for day-of-week and month.
 - Scaled numerical and categorical features separately.
-- Selected features: `season`, `holiday`, `workingday`, `temp`, `atemp`, `windspeed`, `dayofweek_sin`, `dayofweek_cos`, `month_sin`, `month_cos`.
+- Selected features: `season`, `holiday`, `workingday`, `temp`, `atemp`, `windspeed`, `year`, `dayofweek_sin`, `dayofweek_cos`, `month_sin`, `month_cos`.
 
 ### 2. Models
 - **Ridge Regression** – captures linear relationships.
@@ -41,13 +41,17 @@ This project analyzes bike rental data from the [UCI Bike Sharing Dataset](https
 ### 3. Model Tuning
 - Used `GridSearchCV` to find optimal hyperparameters:
   - `Ridge alpha`, `RandomForest n_estimators`, `XGBoost learning_rate`, `max_depth`, `n_estimators`.
-- Selected the best combination based on **R2 score** on validation set.
+- Selected the best combination by **R2** using time-ordered cross-validation (`TimeSeriesSplit`), then scored it on the final 20% of days.
 
 ### 4. Performance
-- **Validation MSE:** 1,562,751  
-- **Validation R2:** 0.5553  
-- Feature importance highlights:
-  - `temp`, `month_sin`, `atemp`, `holiday`, `season` are most influential.
+| Model | Validation R2 |
+|---|---|
+| Voting | 0.56 |
+| Random Forest | 0.54 |
+| XGBoost | 0.54 |
+| Ridge | 0.50 |
+
+Permutation importance ranks `atemp`, `temp` and `season` highest. `temp` and `atemp` are strongly correlated, so read them together.
 
 ### 5. Tools
 - Python, Pandas, Numpy
@@ -60,19 +64,21 @@ This project analyzes bike rental data from the [UCI Bike Sharing Dataset](https
 
 ### 1. Prophet Model
 - Used Facebook Prophet to forecast bike rentals.
-- Included additional regressors: `holiday`, `workingday`, `temp`, `atemp`, `windspeed`.
+- Included additional regressors: `holiday`, `workingday`, `temp`, `windspeed`.
 - Incorporated seasonal patterns with weekly and yearly seasonality.
 
 ### 2. Train/Test Split
-- Random 30-day test set from historical data to evaluate predictive performance.
+- The last 30 days are held out, so the model is tested on dates after its training data.
 - Metrics on test set:
-  - **MAE:** 631.24  
-  - **MSE:** 584175.13
+  - **MAE:** 1,414  
+  - **RMSE:** 1,872
+
+December holidays make this a hard month, and two years of data is too little to learn yearly seasonality well.
 
 ### 3. Future Forecast
 - Forecasted **365 days into the future**.
 - Holiday and working day effects distributed based on the available 2 years
-- Continuous regressors (`temp`, `atemp`, `windspeed`) set to historical averages, not seasonal.
+- Continuous regressors (`temp`, `windspeed`) set to historical averages, not seasonal.
 
 ### 4. Temperature Forecast (Separate Model)
 - Forecasted future temperature using Prophet.
@@ -82,7 +88,7 @@ This project analyzes bike rental data from the [UCI Bike Sharing Dataset](https
 - Visualized bike rentals vs temperature, windspeed, and time of year.
 - Trendlines fitted to key relationships.
 - Observed seasonal and weekly cycles in rentals.
-- Highlighted peaks during warmer months and holidays.
+- Highlighted peaks during warmer months.
 
 ---
 
@@ -97,10 +103,10 @@ This project analyzes bike rental data from the [UCI Bike Sharing Dataset](https
 
 ## Key Takeaways
 
-- Temperature, month, and holiday/workingday have the strongest impact on rentals.
-- Combining models (Voting Regressor) improved consistency and predictive power.
+- Temperature and season have the strongest impact on rentals.
+- The Voting Regressor scored slightly higher than any single model.
 - Prophet provides interpretable forecasts and highlights seasonal trends.
-- Integrating ML and time series forecasting gives both predictive accuracy and planning insights.
+- Integrating ML and time series forecasting gives planning insights, though accuracy is limited with two years of data.
 
 ---
 
@@ -112,3 +118,5 @@ This project analyzes bike rental data from the [UCI Bike Sharing Dataset](https
 - Consider external factors: events, bike station locations, promotions.
 
 
+
+> The slide deck shows results from an earlier version of the notebook; the notebook and this README are current.
